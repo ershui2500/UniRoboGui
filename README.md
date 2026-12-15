@@ -1,115 +1,56 @@
-# UniRoboGui — Unitree G1 / R1 / GO2 / A2 多机器人二次开发与调试 Web GUI 工作台
+# 🤖 UniRoboGui — 基于 Unitree SDK2 的宇树 G1 / R1 / GO2 / A2 机器人二次开发与调试 Web GUI
 
-**简体中文** | [English](README.en.md)
+<p align="center">
+  <strong>简体中文</strong> · <a href="README.en.md">English</a>
+</p>
 
-> **面向 Unitree G1 / R1 / GO2 / A2 的统一二次开发与调试平台** —— 同一套 C++17 Web 服务通过 `RobotRegistry`、Manifest、Capability 与 `--robot` 选择产品，公共 HTTP/WebSocket、前端和部署流程复用，产品差异集中在 Profile/Policy 与部署配置。
+在浏览器中查看实时遥测、三维姿态和相机画面，完成建图、导航、关节调试和动作示教。切换机型后，工作台会根据机器人和已连接的设备显示可用功能。
 
-Unitree SDK2 提供了丰富的底层能力，但在实际项目中，这些能力分布在不同的数据通道、服务接口、示例程序和传感器链路中。客户在开始真正的二次开发之前，往往需要先自行组合接口、编写测试程序、确认机器人状态、调通感知与控制链路，再为各个模块分别准备可视化和调试工具。
+[🚀 快速部署](#quick-deploy) · [💻 PC 教程](docs/pc-guide.md) · [📋 机型对照](#compatibility) · [💡 常见问题](#常见问题)
 
-**UniRoboGui 就是为解决这部分重复集成和调试工作而设计的。** 项目保持**一个多产品二进制** `g1_web_server`；部署 G1、R1、GO2 或 A2 只决定依赖、SDK 前缀、网卡、helper、systemd unit 与运行参数，不进行产品裁剪编译。
+[![UniRoboGui 60 秒演示：四款机器人，一个调试台（点击前往哔哩哔哩播放）](docs/screenshots/video-cover.jpg)](https://www.bilibili.com/video/BV1fRCQzBEXp/)
 
-它不是对 Unitree SDK2 的替代，而是建立在 SDK2 之上的 **可观察、可调试、可复用的工程化开发底座**：减少重复的接口拼接和调试工作，让“先把 SDK 调通”更快过渡到“基于机器人能力继续开发”。
+**[▶ 在哔哩哔哩观看 60 秒演示](https://www.bilibili.com/video/BV1fRCQzBEXp/)**
 
-### 核心能力
-
-- **统一 SDK2 能力入口**：G1 / R1 / GO2 / A2 共享 HTTP、WebSocket、前端框架和二进制，通过产品 Profile/RuntimeBundle 装配各自 DDS、关节、控制与设备能力。
-- **一体化调试与可视化**：在一个浏览器工作台中查看机器人状态、产品对应的 RGB / 深度画面、URDF 三维姿态、SLAM / 点云、控制状态和语音交互；具体模块按 Manifest/Capability 显示。
-- **感知、建图与导航链路**：共享地图、轨迹和导航 UI；G1 保持现有 Mid-360 / 导航链路，R1 / GO2 只有显式声明附件和部署开关后才开放相应能力。
-- **关节调试与动作开发**：由产品 JointSchema 驱动关节姿态、上半身 / 全身调试、手掰示教和动作入口，不在前端维护第二份产品关节索引。
-- **语音与大模型能力整合**：共享 ASR、Unitree TTS、内置/客户大模型能力；G1 可使用本地 Kokoro，R1 默认只使用 Unitree 原生 TTS；GO2 使用本地 Kokoro FP32，不支持 ASR / 原生TTS / 内置大模型；A2 使用原生 ASR / TTS 和可选 Kokoro FP32，无内置大模型。
-- **面向后续二次开发**：提供中英文界面、机器人端部署与可选 PC 安装、在线 / 离线自动部署、Mock 回归模式和控制安全互锁，可直接作为机器人功能验证、现场调试以及上层应用开发的基础环境。
-
-运行时能力以 `/api/robot/manifest` 和 Capability 状态为真值：未实现、未检测、附件未启用或尚未真机验证的能力会保持 `unsupported`、`disabled` 或 `unverified`，不会因为页面存在入口就视为可用。
-
-> **准备部署？** 直接跳转到 [快速部署](#quick-deploy)。
->
-> 推荐且默认安装到机器人（对应产品功能最完整）；也可显式选择 PC 安装（部分功能受限）。
+首次使用，推荐[安装到机器人](#quick-deploy)，以使用机器人本地设备和服务。也可以[在 Ubuntu 电脑上运行](#pc-install)，通过有线网络连接机器人，无需在机器人上安装本项目。
 
 ---
 
-## 1. 界面预览
+## 🖥️ 1. 界面预览
 
-以下截图均为 **G1 实机界面示例**，用于展示共享 Web 工作台形态；它们不代表 R1 / GO2 已完成相同附件或真机验收。R1 / GO2 页面内容由 Manifest/Capability 和现场设备状态动态收紧。
+以下截图来自 **G1 实机**。其他机型的页面会根据型号、附件和服务状态调整，具体差异见[机型对照](#compatibility)。
 
-### 1.1 综合工作台
+### 🎛️ 1.1 综合工作台
 
 ![UniRoboGui 综合工作台](docs/screenshots/web-workstation.jpg)
 
-综合工作台是日常使用的主要入口，适合演示、调试和现场操作时集中观察机器人。
+在同一页对照 D435i 彩色与深度画面、29 自由度关节姿态和 Mid-360 点云。建图时可以跟踪机器人轨迹，保存地图后可重新加载、设置初始位姿，并规划单点或多点导航任务。
 
-你可以在同一页面中：
-
-- 查看 D435i RGB 与深度画面，并在需要时单独放大；
-- 查看 G1 29DoF 三维姿态，实时跟随机器人关节状态；
-- 查看 Mid-360 实时点云、累积地图、机器人轨迹与导航目标；
-- 开始建图、保存 / 加载地图、设置初始位姿，以及执行单点或多点导航；
-- 保存常用导航任务，后续直接恢复目标并发起导航；
-- 查看当前控制状态，并使用已开放的运动模式、键盘运动和上肢动作；
-- 使用 ASR、TTS、机器人内置大模型，或切换到客户自己的 OpenAI-compatible API；
-- 在客户模式中配置角色提示词、固定问答、唤醒短语和本地 TTS。
-
-地图操作提供平移、旋转、俯视、三维视角、缩放、全图和定位机器人等常用工具。
-导航、运动和动作类操作仍需满足机器人当前状态与安全互锁条件。
-
-### 1.2 机器人状态
+### 📊 1.2 机器人状态
 
 ![UniRoboGui 机器人实时状态](docs/screenshots/robot-status.jpg)
 
-机器人状态页用于确认“机器人现在是什么状态”，适合部署完成后的验收、运行观察和问题定位。
+无需进入控制模式即可查看 DDS 数据更新时间、运动模式、电池、里程计和 IMU。按名称搜索关节，可对照三维姿态查看角度、速度、力矩和温度。
 
-页面会集中显示：
-
-- SDK2 DDS 连接状态和各数据源在线情况；
-- 当前运动模式、状态版本和遥测更新时间；
-- BMS 电量、电压、电流、温度等电池信息；
-- 里程计、速度与机器人位姿数据；
-- 腰部 IMU 与主板 IMU；
-- 29 个机身关节的角度、速度、力矩、温度、电压和原始状态；
-- 根据当前机型自动选择的本地 G1 URDF，并同步显示真实关节姿态；
-- 关节搜索、状态筛选和原始电机槽数据。
-
-这个页面以观察为主，不需要为了查看状态而进入控制模式。
-
-### 1.3 机器人调试台
+### 🦾 1.3 机器人调试台
 
 ![UniRoboGui 机器人调试台](docs/screenshots/joint-debug.jpg)
 
-机器人调试台面向需要进行二次开发、关节姿态调试和动作示教的用户。
+从当前姿态加载关节目标，以弧度或角度调整上半身或全身关节。G1 支持以 20 Hz 录制手掰示教动作、回放动作，并绑定遥控器预留组合键。
 
-主要能力包括：
+> **真机调试前**，请可靠支撑或固定机器人，清空周围区域，确认当前模式和安全互锁允许操作。详见[运动与调试安全](#motion-safety)。
 
-- 在 **上半身** 与 **全身** 两种调试模式之间切换；
-- 使用 rad / ° 两种单位查看和编辑关节目标；
-- 从机器人当前真实姿态加载目标值，减少突然跳变；
-- 查看后端下发互锁、FSM、LowState、DDS 控制等安全条件；
-- 手动调整关节目标并在满足安全条件时应用；
-- 进行 20 Hz 手掰示教录制并保存为本地动作；
-- 播放、删除已保存动作，并选择播放结束后释放控制或保持最后姿态；
-- 将本地动作绑定到 G1 遥控器预留组合键，便于现场重复触发；
-- 随时使用“停止 / 释放控制”恢复控制权。
-
-该页面涉及真实关节控制。使用前应保证机器人可靠支撑、周围无人和障碍物，并确认当前机器人状态允许调试。
-
-### 1.4 诊断与原始数据
+### 🔍 1.4 诊断与原始数据
 
 ![UniRoboGui 诊断与原始数据](docs/screenshots/diagnostics.png)
 
-诊断页用于快速判断问题更可能来自 **数据链路、运动状态、电机、电池还是主板**，适合部署验收和现场故障排查。
-
-页面当前会汇总：
-
-- **DDS / 里程计**：DDS 初始化状态、数据源在线数量、LowState 延迟、里程计错误码；
-- **电机诊断**：机身故障电机数量、最高壳体温度、最高绕组温度、电机电压范围及已公开故障项；
-- **电池诊断**：SOC / SOH、电芯范围、电芯压差、电流、最高温度和 BMS 原始状态；
-- **主板诊断**：温度、风扇状态以及主板原始状态字段；
-- **服务状态**：控制服务或语音服务初始化异常会进入诊断汇总，方便先判断是否属于服务启动问题；
-- **原始数据**：BMS 与主板原始内容，便于进一步与官方资料或现场日志对照。
-
-对于官方没有公开位定义的字段，页面只显示原始值，不会自行猜测故障含义。
+数据离线时，先看 DDS 初始化状态、LowState 延迟和服务错误。排查硬件异常时，可查看电机温度、电芯压差、主板温度和风扇状态。未公开含义的字段保留原始值，便于对照日志。
 
 ---
 
-## 2. 功能概览
+## 🧩 2. 功能概览
+
+四款机型共用一个 C++17 服务 `g1_web_server`，通过 `--robot` 选择机型，共享 HTTP 和 WebSocket 接口。可通过 `/api/robot/manifest` 查看当前配置与能力状态。页面显示某项功能，不代表对应硬件已就绪或真机控制已通过验证。
 
 | 模块 | 面向用户的能力 |
 | --- | --- |
@@ -119,13 +60,13 @@ Unitree SDK2 提供了丰富的底层能力，但在实际项目中，这些能�
 | 三维模型 | 使用本地 Three.js + URDF Loader，按 Manifest 选择 G1 / R1 / GO2 / A2 模型并同步产品 JointSchema |
 | SLAM / 点云 | 按产品 Capability 显示实时点云、累积地图、机器人轨迹和占据体素 |
 | 地图管理 | 建图、保存、加载、下载、退出地图，以及地图初始位姿设置 |
-| 导航 | Capability 开放时提供单点、多点、暂停、继续、取消和本地导航任务；R1 / GO2 默认关闭真实导航 |
-| RGB / 深度相机 | G1 使用 D435i/librealsense；R1 使用受控固定 RGB/Depth source；GO2 仅固定 RGB，均按运行时证据报告可用性 |
+| 导航 | Capability 开放时提供单点、多点、暂停、继续、取消和本地导航任务；R1 / GO2 默认关闭真实导航，A2 需匹配 JT128 和外部服务 |
+| RGB / 深度相机 | G1 使用 D435i/librealsense；R1 使用受控固定 RGB/Depth source；GO2 / A2 仅支持固定 RGB 视频源 |
 | 机器人控制 | 安全锁、常用运动模式、键盘运动、上肢预设动作和固件示教动作 |
 | 调试与示教 | 按产品支持上半身 / 全身调试、手掰录制与遥控绑定；GO2 仅全身，无独立头部控制 |
-| ASR | G1/R1 接收识别结果、显示历史并转交大模型；GO2 尚未接入 |
-| TTS | Unitree 原生 TTS；G1 可使用本地 Kokoro，R1 默认不安装 Kokoro；GO2 使用 Kokoro FP32，无原生回退 |
-| 大模型 | 机器人内置对话或客户 OpenAI-compatible API，支持角色、固定问答和唤醒短语；GO2 仅客户文本 API，无语音唤醒或内置大模型 |
+| ASR | G1 / R1 / A2 接收识别结果、显示历史并转交大模型；GO2 尚未接入 |
+| TTS | Unitree 原生 TTS；G1 可使用本地 Kokoro，R1 默认不安装 Kokoro；GO2 使用 Kokoro FP32，无原生回退；A2 默认使用原生 TTS，可选 Kokoro FP32 |
+| 大模型 | 机器人内置对话或客户 OpenAI-compatible API，支持角色、固定问答和唤醒短语；GO2 仅支持客户文本 API，GO2 / A2 均无内置大模型 |
 | 国际化 | 中文 / English 切换，静态和动态界面使用同一套翻译机制 |
 | Mock | 无真实 DDS 初始化的开发与回归模式，用于验证 UI、HTTP、WebSocket 和安全状态机 |
 
@@ -133,24 +74,18 @@ Unitree SDK2 提供了丰富的底层能力，但在实际项目中，这些能�
 
 <a id="quick-deploy"></a>
 
-## 3. 快速部署
+## 🚀 3. 快速部署
 
-### 先选择安装位置
+### 📍 先选择安装位置
 
-**推荐且默认：安装到机器人端。** 这是对应产品功能覆盖最完整的运行方式，可使用已实现的机器人本地设备、感知和服务集成；实际能力取决于型号、附件、服务状态及验证情况，并不表示所有型号都支持全部功能。
+| 安装位置 | 适用场景 | 安装入口 |
+| --- | --- | --- |
+| **机器人（默认，推荐）** | 需要集成本地相机、感知和语音服务 | [机器人可访问 GitHub](#online-install) · [通过电脑部署到机器人](#from-pc) |
+| **Ubuntu 22.04 x86_64 电脑** | 有线直连，不在机器人上安装项目，部分功能受限 | [PC 安装](#pc-install) · [功能对照](docs/pc-guide.md) |
 
-**可选：安装到 Ubuntu PC。** 电脑通过有线网络直接连接机器人，机器人无需安装本项目。PC 端部分功能尚未接入，与机器人端并非完全等价；相机、深度、本地语音及部分感知/SLAM 功能受限。选择前请查看 [PC 功能对照与完整教程](docs/pc-guide.md)。
+`from-pc` 由电脑发起，程序最终运行在机器人上。要让程序运行在电脑上，请使用 `install --target pc`。
 
-| 安装方式 | 程序运行在哪里 | 适合场景 | 安装入口 |
-| --- | --- | --- | --- |
-| **机器人端（推荐、默认，功能最完整）** | 机器人 | 需要对应产品更完整的设备与服务集成 | `bash scripts/deploy.sh install --product g1`，或通过电脑执行 `from-pc --product g1` |
-| **PC 端（可选，部分功能受限）** | Ubuntu 22.04 x86_64 电脑 | 不在机器人安装项目，在电脑直接连接与调试 | `bash scripts/deploy.sh install --target pc` |
-
-表中的 `g1` 是示例，机器人安装须换成实际产品 `g1`、`r1`、`go2` 或 `a2`。默认 `--target robot`，也可显式填写。**`from-pc` 是通过电脑安装到机器人，不是安装到 PC。**
-
-PC 安装的完整步骤见下方 [Ubuntu 电脑安装](#pc-install) 或 [PC 教程](docs/pc-guide.md)。
-
-### 机器人端安装（推荐、默认）
+### 🤖 机器人端安装（推荐、默认）
 
 以下命令、系统依赖和服务说明均适用于**机器人端安装**。
 
@@ -203,7 +138,7 @@ bash scripts/deploy.sh from-pc --product <PRODUCT>
 
 旧 `deploy_g1_*` / `install_g1*` 中英文脚本仅作为一个兼容周期的弃用入口保留，会提示迁移并转发到 `--product g1`。
 
-### 3.1 机器人端部署前确认
+### ✅ 3.1 机器人端部署前确认
 
 执行 clone 的机器先要安装 Git。方式 B 的联网电脑还需 `curl`、OpenSSH客户端、`rsync`、`python3` 和 `python3 -m pip`；可在电脑运行 `command -v git curl ssh rsync python3` 与 `python3 -m pip --version` 检查。缺失时先在电脑安装 Ubuntu 软件包 `git curl openssh-client rsync python3 python3-pip`。文中的“机器人终端”指已通过 SSH 登录机器人普通账号（默认示例为 `unitree`）的终端，或机器人本机终端；不要在电脑本地终端执行机器人命令。
 
@@ -241,7 +176,7 @@ SSH 登录机器人时，如果出现 ROS 环境选择，请直接按回车选�
 
 <a id="pc-install"></a>
 
-### 在 Ubuntu 电脑运行（可选）
+### 💻 在 Ubuntu 电脑运行（可选）
 
 PC 首次安装：在电脑未加载 ROS/RMW/CycloneDDS 的终端执行，普通账号运行，仅缺系统依赖时使用 sudo：
 
@@ -257,7 +192,9 @@ bash scripts/deploy.sh start --target pc
 
 打开 `http://127.0.0.1:8080`，选择产品和有线网卡，再手动连接。可另开终端运行 `bash scripts/deploy.sh shortcut --target pc` 创建应用菜单及桌面快捷方式。PC 安装、启动均不会自动连接机器人；完整网络、升级、功能限制与排障见 [PC 教程](docs/pc-guide.md)。
 
-### 自定义安装目录和依赖路径
+<a id="自定义安装目录和依赖路径"></a>
+
+### 📂 自定义安装目录和依赖路径
 
 `/home/unitree/UniRoboGui` 只是推荐目录，不是安装要求。可以用有相应目录权限的普通账号部署；系统级服务需要 sudo，用户级服务仍要求系统包齐全和 `Linger=yes`。
 
@@ -304,7 +241,9 @@ bash scripts/deploy.sh install --product a2 \
 
 安装器生成包含实际账号、项目路径和动态库路径的 systemd unit，不要直接复制 `deploy/` 中的默认模板。`KOKORO_VENV`、`KOKORO_MODEL_ROOT` 仍可覆盖 TTS 位置，默认随项目目录。搬动已部署项目后需重新部署；已有 build/虚拟环境不能当作可直接搬迁的产物。SLAM 外部服务的 `/home/unitree/testN.pcd` 是独立约定，不会随项目目录迁移。
 
-### 3.2 方式 A：机器人可以访问 GitHub
+<a id="online-install"></a>
+
+### 🌐 3.2 方式 A：机器人可以访问 GitHub
 
 在机器人中 clone 项目，然后根据实际型号选择 **G1、R1、GO2 或 A2** 命令：
 
@@ -341,7 +280,9 @@ cd /home/unitree/UniRoboGui
 
 如果第一步发现机器人无法访问 GitHub，脚本会停止并提示改用方式 B。
 
-### 3.3 方式 B：机器人不能访问 GitHub，但另一台电脑可以访问
+<a id="from-pc"></a>
+
+### 📦 3.3 方式 B：机器人不能访问 GitHub，但另一台电脑可以访问
 
 先完成电脑工具准备与 clone。GO2 应在电脑上、执行 `from-pc` 前紧接着完成[校时步骤](docs/go2-guide.md#31-准备与校时)（5分钟内）；如果准备过程超过窗口，重新校时后再试。
 
@@ -392,7 +333,7 @@ bash scripts/deploy.sh from-pc --product a2 --host unitree@<A2_IP>
 如果最终机器人安装阶段没有可交互 sudo，但系统包已经齐全且 `systemctl --user` + `Linger=yes`，安装器会自动切换到持久用户级部署；需要安装系统包或特权相机 helper 时仍需系统级安装。
 部署脚本不会保存 SSH、sudo、Wi-Fi 或 API 密码。
 
-### 3.4 部署完成后
+### ✅ 3.4 部署完成后
 
 在机器人终端查看网络地址（无需逐个猜网卡）：
 
@@ -427,7 +368,7 @@ curl --noproxy '*' -fsS http://127.0.0.1:8765/health
 更完整的人工依赖安装与故障定位步骤见
 [`docs/deployment-dependencies.md`](docs/deployment-dependencies.md)。
 
-### 3.5 升级
+### 🔄 3.5 升级
 
 升级和首次安装使用相同脚本：
 
@@ -454,11 +395,11 @@ bash scripts/deploy.sh install --product a2
 
 ---
 
-## 4. 访问与使用
+## 🧭 4. 访问与使用
 
 本节中的机器人 IP、unit 和机器人本地设备说明适用于机器人部署；PC 访问 `http://127.0.0.1:8080`，网络和退出操作见 [PC 教程](docs/pc-guide.md)。
 
-### 4.1 页面入口
+### 🔗 4.1 页面入口
 
 部署完成后，浏览器访问：
 
@@ -475,7 +416,7 @@ http://<机器人IP>:8080
 
 右上角可以切换中文 / English，并查看连接、电量、FSM、控制锁等摘要状态。
 
-### 4.2 网络说明
+### 🌐 4.2 网络说明
 
 UniRoboGui 的生产运行使用 Unitree SDK2 DDS：
 
@@ -490,7 +431,9 @@ wlan0     -> 网页访问 / 外网（按现场网络）
 不要为了机器人上网而断开或改作他用所选产品的 DDS 网卡。
 Web、SLAM 和摄像头进程也不需要 source Foxy、Noetic 或 ROS 2 环境。
 
-### 4.3 运动与调试安全
+<a id="motion-safety"></a>
+
+### 🛡️ 4.3 运动与调试安全
 
 机器人控制、导航、上肢动作和关节调试具有真实物理副作用。
 
@@ -506,7 +449,9 @@ Web 页面本身没有身份认证，因此不应暴露到不可信网络或公�
 
 ---
 
-## 5. 兼容性
+<a id="compatibility"></a>
+
+## 📋 5. 兼容性
 
 以下是**机器人端**默认部署配置；PC 的系统、网卡、SDK 和能力限制见 [PC 教程](docs/pc-guide.md)。网卡、附件和可用能力还需现场确认。
 
@@ -528,7 +473,7 @@ G1/R1/GO2 使用 Ubuntu 20.04 AArch64，A2 使用 Ubuntu 22.04 x86_64；四种�
 
 ---
 
-### 5.1 项目结构
+### 🗂️ 5.1 项目结构
 
 ```text
 UniRoboGui/
@@ -551,9 +496,9 @@ UniRoboGui/
 
 <a id="常见问题"></a>
 
-## 6. 常见问题
+## 💡 6. 常见问题
 
-### 6.1 机器人不能访问 GitHub
+### 🌐 6.1 机器人不能访问 GitHub
 
 不要在机器人上持续重试。
 
@@ -568,7 +513,7 @@ bash scripts/deploy.sh from-pc --product a2
 
 脚本会准备依赖并通过 SSH / rsync 传入机器人。
 
-### 6.2 方式 B 仍提示 APT / Ubuntu 软件源失败
+### 📦 6.2 方式 B 仍提示 APT / Ubuntu 软件源失败
 
 方式 B 会把 GitHub、GitHub Release 和 PyPI 资源从联网电脑传入机器人，但不会把整套 Ubuntu 软件源一起打包。
 如果机器人缺少某个系统编译包，仍然需要 Ubuntu 20.04 arm64（G1/R1/GO2）或 Ubuntu 22.04 amd64（A2） 软件包。
@@ -586,12 +531,12 @@ bash scripts/deploy.sh check --product r1
 或离线安装脚本列出的匹配目标产品系统与架构的 `.deb` 及其依赖；不要断开或修改所选产品 DDS 网卡，不要混用其他架构或 Ubuntu 版本的软件包。
 如果系统包已经齐全，新版脚本会直接跳过 APT。
 
-### 6.3 G1：GitHub 可以访问，但 Kokoro / PyPI 安装失败
+### 🎙️ 6.3 G1：GitHub 可以访问，但 Kokoro / PyPI 安装失败
 
 能打开 GitHub 不代表 PyPI 一定可访问。首次安装 Kokoro 需要 Python wheel；如果机器人访问 PyPI 不稳定，
 可以直接改用方式 B，让联网电脑准备 G1 AArch64 / Python 3.8 wheelhouse，再通过 SSH / rsync 传入机器人。
 
-### 6.4 `wlan0` 显示 `wifi:unavailable` / 扫不到热点
+### 📶 6.4 `wlan0` 显示 `wifi:unavailable` / 扫不到热点
 
 先检查：
 
@@ -610,13 +555,13 @@ nmcli radio wifi on
 再重新扫描和连接 Wi-Fi。不要禁用、重置或断开所选产品 DDS 网卡。
 如果现场不希望让机器人访问外网，可以不处理 Wi-Fi，直接使用方式 B 从联网电脑通过 SSH / rsync 部署。
 
-### 6.5 出现 `undefined symbol: ddsi_sertype_v0`
+### 🔧 6.5 出现 `undefined symbol: ddsi_sertype_v0`
 
 通常表示 ROS / CycloneDDS 环境与 Unitree SDK2 动态库发生混用。
 
 重新建立 SSH 会话，在 ROS 环境选择中直接按回车选择 **none**，再重新启动或部署服务。
 
-### 6.6 8080 页面无法访问
+### 🔌 6.6 8080 页面无法访问
 
 机器人上检查：
 
@@ -631,7 +576,7 @@ ss -ltnp 'sport = :8080'
 
 如果机器人本机健康检查正常，再检查访问电脑与机器人之间的网络。
 
-### 6.7 G1：D435i 没有画面
+### 📷 6.7 G1：D435i 没有画面
 
 优先检查：
 
@@ -651,32 +596,33 @@ D435i 的“启动 RGB + 深度”会优先使用 librealsense2 与机器人现�
 
 安装器会使用 `sudo -n ... is-active` 做只读权限验证，失败时直接停止并提示检查 sudoers。设备号可能随 USB 枚举变化，V4L2 模式正常情况下建议保持设备输入为空，让页面自动识别。
 
-### 6.8 页面显示数据离线
+### 📡 6.8 页面显示数据离线
 
 检查所选产品的 DDS 网卡（G1 `eth0` / R1 `eth10` / GO2 现场有线接口，默认 `eth0`）、对应 Web service、ROS/RMW/CycloneDDS 环境污染，以及 Manifest 声明的必需数据源是否正在发布。
 
-### 6.9 客户大模型无法使用
+### 💬 6.9 客户大模型无法使用
 
 检查 API Base URL、模型名和鉴权配置是否与客户实际服务一致。
 页面支持 OpenAI-compatible Chat Completions 接口；不同云厂商的模型标识应按其官方 API 文档填写。
 
-### 6.10 GO2：TTS、SDK 或部署失败
+### 🐕 6.10 GO2：TTS、SDK 或部署失败
 
 先看 [GO2 教程](docs/go2-guide.md)：确认已校时、实际 DDS 接口、兼容 `/usr/local` SDK 和 FP32 模型 `model.onnx`；检查 `go2-web-control.service`、`go2-local-tts.service` 的实际 system/user 范围及日志。API 成功不代表机身声音完整，仍需现场听者确认。深度/ASR/原生TTS/内置LLM 不支持时无需重装来“修复”。
 
 
 ---
 
-## 7. 文档与官方资料
+## 📚 7. 文档与官方资料
 
-### 7.1 项目文档
+### 📖 7.1 项目文档
 
+- [Ubuntu 电脑安装与功能对照](docs/pc-guide.md)
 - [依赖安装与离线部署](docs/deployment-dependencies.md)
 - [GO2 快速上手、维护与排障](docs/go2-guide.md)
 - [A2 功能与操作说明](docs/a2-guide.md)
 - [第三方静态资产声明](web/assets/THIRD_PARTY_NOTICES.md)
 
-### 7.2 Unitree 官方资料
+### 🔗 7.2 Unitree 官方资料
 
 - [G1 获取 SDK](https://support.unitree.com/home/zh/G1_developer/get_sdk)
 - [G1 SLAM 导航服务接口](https://support.unitree.com/home/zh/G1_developer/slam_navigation_services_interface)
@@ -686,7 +632,7 @@ D435i 的“启动 RGB + 深度”会优先使用 librealsense2 与机器人现�
 
 ---
 
-## 8. 问题反馈与贡献
+## 🤝 8. 问题反馈与贡献
 
 如果你在 G1 / R1 / GO2 / A2、不同固件或不同现场网络中遇到问题，建议先查看上面的[常见问题](#常见问题)和
 [依赖安装与离线部署文档](docs/deployment-dependencies.md)。
@@ -708,11 +654,11 @@ D435i 的“启动 RGB + 深度”会优先使用 librealsense2 与机器人现�
 
 ---
 
-## 9. 致谢与引用
+## 🙏 9. 致谢与引用
 
 UniRoboGui 建立在机器人和开源社区提供的优秀基础设施之上。感谢以下项目和维护者：
 
-### 9.1 机器人与设备
+### 🤖 9.1 机器人与设备
 
 - [Unitree SDK2](https://github.com/unitreerobotics/unitree_sdk2)  
   提供 G1 的 DDS 通信、状态数据和机器人服务接口，是 UniRoboGui 与机器人通信的核心基础。
@@ -721,7 +667,7 @@ UniRoboGui 建立在机器人和开源社区提供的优秀基础设施之上。
 - [librealsense](https://github.com/realsenseai/librealsense)  
   提供 Intel RealSense D435i 的底层设备支持。
 
-### 9.2 三维与机器人可视化
+### 🧊 9.2 三维与机器人可视化
 
 - [Three.js](https://github.com/mrdoob/three.js)  
   用于浏览器端 G1 三维模型、点云和地图可视化。
@@ -731,7 +677,7 @@ UniRoboGui 建立在机器人和开源社区提供的优秀基础设施之上。
   在机器人状态可视化、点云观察、地图交互和诊断信息组织方式上提供了重要设计参考。
   UniRoboGui 不依赖 RViz 或 Foxglove 运行。
 
-### 9.3 语音
+### 🎙️ 9.3 语音
 
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)  
   为本地 Kokoro TTS 提供 ONNX 推理运行时和相关模型发布资源。
@@ -740,9 +686,9 @@ UniRoboGui 建立在机器人和开源社区提供的优秀基础设施之上。
 
 ---
 
-## 10. 许可证
+## 📜 10. 许可证
 
-### 10.1 UniRoboGui 自有代码
+### 💻 10.1 UniRoboGui 自有代码
 
 UniRoboGui 自有代码使用 [MIT License](LICENSE)。
 
@@ -750,7 +696,7 @@ MIT License 允许在保留版权与许可证声明的前提下，对项目代�
 发布、分发、再许可和销售。软件按“原样”提供，不附带明示或默示担保。
 完整法律条款以仓库中的 [`LICENSE`](LICENSE) 为准。
 
-### 10.2 随仓库分发的第三方静态资产
+### 🗃️ 10.2 随仓库分发的第三方静态资产
 
 部分前端和模型资源随仓库一起分发，因此继续遵循各自的上游许可证：
 
@@ -763,7 +709,7 @@ MIT License 允许在保留版权与许可证声明的前提下，对项目代�
 完整版本、来源提交和本地许可证文件见
 [`web/assets/THIRD_PARTY_NOTICES.md`](web/assets/THIRD_PARTY_NOTICES.md)。
 
-### 10.3 部署时取得的外部依赖
+### 📦 10.3 部署时取得的外部依赖
 
 Unitree SDK2、librealsense2、sherpa-onnx、Kokoro 模型以及系统库在部署过程中从各自上游获取，
 其许可证、模型权重许可和再分发条件由对应上游项目决定。
@@ -771,7 +717,7 @@ Unitree SDK2、librealsense2、sherpa-onnx、Kokoro 模型以及系统库在部�
 如果你计划重新分发二进制、模型、第三方资源或制作商业发行版，请同时检查所有上游项目的
 LICENSE / NOTICE / 模型许可，不要把 UniRoboGui 的 MIT License 视为对第三方组件的重新授权。
 
-### 10.4 商标与项目关系
+### 🏷️ 10.4 商标与项目关系
 
 Unitree、Intel RealSense、Three.js、Foxglove、ROS / RViz 以及其他第三方名称和商标归各自权利人所有。
 UniRoboGui 是独立的第三方项目，不是 Unitree 官方产品，也不代表任何上游项目对本项目的背书。

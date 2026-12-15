@@ -1,155 +1,91 @@
-# UniRoboGui — Unitree G1 / R1 / GO2 / A2 Multi-Robot Development & Debugging Web GUI
+# 🤖 UniRoboGui — Unitree SDK2 Web GUI for G1, R1, GO2 and A2 Robot Development and Debugging
 
-[简体中文](README.md) | **English**
+<p align="center">
+  <a href="README.md">简体中文</a> · <strong>English</strong>
+</p>
 
-> **A unified development and debugging platform for Unitree G1, R1, GO2 and A2** — one C++17 Web service selects the active product through `RobotRegistry`, Manifest/Capability data, and `--robot`, while shared HTTP/WebSocket, frontend, and deployment flows remain product-independent.
+Monitor live telemetry, 3D poses and camera feeds in your browser. Use the same workspace to build maps, navigate, tune joint targets and record motions. The controls adapt to the robot model and connected hardware.
 
-Unitree SDK2 provides a wide range of low-level robot capabilities, but in a real project those capabilities are spread across different data channels, service APIs, example programs, and sensor pipelines. Before application development can begin, customers often have to combine these interfaces themselves, write test programs, verify robot state, bring up perception and control paths, and prepare separate visualization or debugging tools for each subsystem.
+[🚀 Quick deployment](#quick-deployment) · [💻 PC guide](docs/pc-guide.en.md) · [📋 Compare models](#compatibility) · [💡 Troubleshooting](#6-troubleshooting)
 
-**UniRoboGui is designed to remove that repeated integration and debugging work.** The project keeps a **single multi-product binary**, `g1_web_server`; choosing G1, R1 or GO2 changes dependencies, SDK prefix, network interface, helpers, systemd unit, and runtime arguments rather than compiling separate product binaries.
+[![Four robots, one dashboard. Watch the 60-second UniRoboGui demo on YouTube](docs/screenshots/video-cover.jpg)](https://youtu.be/g97Jvo5LSZA)
 
-UniRoboGui does not replace Unitree SDK2. It provides an **observable, debuggable, and reusable engineering layer on top of SDK2**, reducing repetitive interface integration and shortening the path from “getting the SDK working” to “building with the robot”.
+**[▶ Watch the 60-second demo on YouTube](https://youtu.be/g97Jvo5LSZA)**
 
-### Core capabilities
-
-- **Unified SDK2 capability access**: G1, R1, GO2 and A2 share the HTTP/WebSocket core, frontend, and binary while product Profile/RuntimeBundle configuration selects each robot's DDS, joint, control, and device capabilities.
-- **Integrated debugging and visualization**: view robot state, product-specific RGB/depth streams, URDF pose, SLAM/point cloud, control state, and voice interaction in one browser workspace; visible modules follow Manifest/Capability state.
-- **Perception, mapping, and navigation pipeline**: shares map, track, and navigation UI. G1 keeps its existing Mid-360/navigation pipeline; R1/GO2/A2 expose those capabilities only when attachments and deployment flags are explicitly enabled.
-- **Joint debugging and action development**: product JointSchema drives live pose, upper/full-body debugging, hand-guided teaching, and action entry points without a second product joint-index table in the frontend.
-- **Voice and LLM integration**: shares ASR, Unitree TTS, and built-in/customer LLM support. G1 can use local Kokoro; R1 defaults to Unitree native TTS; GO2 uses local Kokoro FP32 with no ASR/native TTS/built-in LLM support; A2 uses native ASR/TTS and optional Kokoro FP32, with no built-in LLM.
-- **A foundation for further development**: provides Chinese/English UI, online/offline automated deployment, Mock regression mode, and control safety interlocks, making it suitable as a base environment for robot feature validation, field debugging, and higher-level application development.
-
-Runtime truth comes from `/api/robot/manifest` and Capability state. Features that are not implemented, detected, explicitly enabled, or verified stay `unsupported`, `disabled`, or `unverified`; a visible UI entry is not proof that a capability is available.
-
-> **Ready to deploy?** Jump to [Quick deployment](#quick-deployment).
->
-> Robot installation is recommended/default and offers the fullest feature set for the selected product. PC installation is optional with feature limitations.
+We recommend [installing on the robot](#quick-deployment) for access to onboard devices and services. You can also [run UniRoboGui on an Ubuntu PC](#pc-install) over a wired connection without installing anything on the robot.
 
 ---
 
-## 1. Interface preview
+## 🖥️ 1. Interface preview
 
-All screenshots below are **G1 deployment examples** showing the shared Web workspace. They do not claim equivalent R1/GO2/A2 attachment or hardware acceptance; R1/GO2/A2 content is narrowed at runtime by Manifest/Capability and detected devices.
+These screenshots show a **Unitree G1**. See the [model comparison](#compatibility) for differences in hardware, accessories and services.
 
-### 1.1 Integrated workstation
+### 🎛️ 1.1 Integrated workstation
 
-![UniRoboGui integrated workstation](docs/screenshots/web-workstation.jpg)
+![UniRoboGui workstation](docs/screenshots/web-workstation.jpg)
 
-The integrated workstation is the main page for demonstrations, debugging, and field operation.
+View D435i color and depth feeds alongside the 29-DoF robot pose and Mid-360 point cloud. Track the robot as it builds a map, then reload the map, set an initial pose and plan a route with one or more waypoints.
 
-It can:
+### 📊 1.2 Robot status
 
-- show D435i RGB and depth streams, with independent enlarged views;
-- render the G1 29-DoF model and follow the real joint state;
-- display Mid-360 live point cloud, accumulated map, robot path, and navigation goals;
-- start mapping, save/load maps, set initial pose, and run single-point or multi-point navigation;
-- save frequently used navigation tasks for later reuse;
-- display the current control state and expose supported motion modes, keyboard motion, and upper-body actions;
-- use ASR, TTS, the robot's built-in LLM, or a customer OpenAI-compatible API;
-- configure role prompts, fixed Q&A, wake phrases, and local TTS in customer mode.
+![Live robot status](docs/screenshots/robot-status.jpg)
 
-Map controls include pan, orbit, top-down view, 3D view, zoom, fit-to-map, and locate-robot actions. Motion, navigation, and taught actions remain subject to robot state and safety interlocks.
+Check DDS update times, motion mode, battery status, odometry and IMU readings without taking control. Search for a joint by name to compare its angle, speed, torque and temperature with the 3D pose.
 
-### 1.2 Robot status
+### 🦾 1.3 Robot debug console
 
-![UniRoboGui robot status](docs/screenshots/robot-status.jpg)
+![Joint debugging and motion recording](docs/screenshots/joint-debug.jpg)
 
-The Robot Status page is intended for deployment acceptance, runtime observation, and fault isolation.
+Load the current pose as a starting point and adjust upper-body or full-body targets in radians or degrees. On G1, you can record hand-guided motions at 20 Hz, replay them and assign them to reserved controller shortcuts.
 
-It displays:
+> **Before testing on hardware**, secure or support the robot, clear the area and check the current mode and safety interlocks. See [Motion and debugging safety](#motion-safety).
 
-- SDK2 DDS connection and source availability;
-- motion mode, state version, and telemetry age;
-- BMS state including charge, voltage, current, and temperature;
-- odometry, velocity, and robot pose;
-- waist IMU and main-board IMU;
-- position, velocity, torque, temperature, voltage, and raw state for the 29 body joints;
-- the local G1 URDF selected for the detected model, synchronized with real joint angles;
-- joint search/filtering and raw motor slots.
+### 🔍 1.4 Diagnostics and raw data
 
-This page is primarily read-only and does not require entering a robot control mode.
+![Robot diagnostics and raw data](docs/screenshots/diagnostics.png)
 
-### 1.3 Robot debug console
-
-![UniRoboGui robot debug console](docs/screenshots/joint-debug.jpg)
-
-The debug console targets secondary development, joint-pose debugging, and taught-action workflows.
-
-It supports:
-
-- **upper body** and **full body** debug modes;
-- radians or degrees for joint targets;
-- loading the current real robot pose as the target to reduce sudden jumps;
-- visibility into backend interlocks, FSM, LowState, and DDS-control safety conditions;
-- manual joint target editing and application when safety requirements are satisfied;
-- 20 Hz hand-guided teaching and local action storage;
-- playback and deletion of saved actions, with either control release or hold-last-pose at completion;
-- binding local actions to reserved G1 remote-control key combinations;
-- an explicit stop/release action to return control.
-
-This page can command real joints. Support the robot securely, clear people and obstacles from the workspace, and confirm that the current robot state is appropriate before using it.
-
-### 1.4 Diagnostics and raw data
-
-![UniRoboGui diagnostics](docs/screenshots/diagnostics.png)
-
-The Diagnostics page helps determine whether an issue is more likely related to the data path, motion state, motors, battery, main board, or service initialization.
-
-It currently summarizes:
-
-- **DDS / odometry**: DDS initialization, online source count, LowState latency, and odometry error code;
-- **motor diagnostics**: number of reported motor faults, maximum case/winding temperature, motor-voltage range, and known fault items;
-- **battery diagnostics**: SOC/SOH, cell range, cell delta, current, maximum temperature, and raw BMS state;
-- **main-board diagnostics**: temperature, fan state, and raw board fields;
-- **service state**: control-service or voice-service initialization failures;
-- **raw data**: original BMS and main-board values for comparison with official documentation and field logs.
-
-Fields whose bit definitions are not publicly documented are shown as raw values rather than guessed fault meanings.
+If data stops updating, check DDS initialization, LowState latency and service errors. For hardware issues, review motor temperatures, battery cell voltage differences, mainboard temperature and fan status. Fields with undocumented meanings retain their raw values for comparison with logs.
 
 ---
 
-## 2. Feature overview
+## 🧩 2. Feature overview
 
-| Module | User-facing capability |
+All four models share one C++17 server, `g1_web_server`, and the same HTTP and WebSocket interfaces. Select the model with `--robot` and check `/api/robot/manifest` for its configuration and capabilities. A visible control does not guarantee hardware readiness or successful testing on a physical robot.
+
+| Module | What you can do |
 | --- | --- |
-| Integrated workstation | Camera, 3D robot, SLAM map, control, and voice/LLM interaction in one responsive page |
-| Robot status | Product-profile DDS, BMS, FSM, odometry, IMU, semantic joints, and current-model 3D pose |
-| Diagnostics | DDS, odometry, motor, battery, and main-board summaries plus raw values |
-| 3D model | Local Three.js + URDF Loader selects G1/R1/GO2/A2 assets from the Manifest and follows the product JointSchema |
-| SLAM / point cloud | Product-Capability-gated live point cloud, accumulated map, robot track, and occupancy voxels |
-| Map management | Start mapping, save/load/download/exit maps, and set initial pose |
-| Navigation | Single/multi-point tasks when Capability allows them; real R1/GO2 navigation is disabled by default; A2 templates enable JT128/navigation |
-| RGB / depth camera | G1 uses D435i/librealsense; R1 uses controlled fixed RGB/depth sources, GO2 uses fixed RGB only; availability follows runtime evidence |
-| Robot control | Safety lock, common motion modes, keyboard motion, upper-body presets, and firmware taught actions |
-| Debug and teaching | Product-specific upper/full-body debugging, recording and remote binding; GO2 is full-body only with no head control |
-| ASR | G1/R1 receive ASR results/history and forward text to the LLM; GO2 is not integrated |
-| TTS | Unitree native TTS; G1 may use local Kokoro while R1 does not install it by default; GO2 uses FP32 Kokoro without native fallback |
-| LLM | Robot built-in dialog or customer OpenAI-compatible API with role, fixed Q&A, and wake phrases; GO2 supports customer text APIs only, without voice wake or built-in LLM |
-| Internationalization | Chinese / English switching for static and dynamic Web UI |
-| Mock mode | Development/regression without real DDS initialization for UI, HTTP, WebSocket, and safety-state testing |
+| Workstation | View camera feeds, the 3D robot and the SLAM map alongside motion and voice controls. |
+| Robot status | Monitor DDS, battery management, motion state, odometry, IMU readings and joint positions. |
+| Diagnostics | Review motor, battery and mainboard health alongside service errors and raw readings. |
+| 3D model | View the selected robot and its joint positions using locally bundled Three.js and URDF Loader assets. |
+| SLAM and point clouds | Inspect live points, the accumulated map, the robot path and occupied voxels. |
+| Maps | Build, save, load and download maps, exit mapping and set the initial pose. |
+| Navigation | Set waypoints, pause, resume or cancel routes, and save tasks locally. Navigation is off by default on R1 and GO2. A2 requires JT128 hardware and matching services. |
+| Cameras | G1 uses a D435i with librealsense. R1 uses fixed RGB and depth feeds. GO2 and A2 support RGB only. |
+| Robot control | Use the safety lock, motion modes, keyboard controls, upper-body presets and motions stored in firmware. |
+| Joint debugging and teaching | Adjust joint targets, record motions and assign controller shortcuts where supported. GO2 has full-body debugging only and no independent head control. |
+| Speech recognition | On G1, R1 and A2, view recognition history and send transcripts to a language model. GO2 lacks speech recognition. |
+| Text to speech | G1 supports local Kokoro and native speech. R1 defaults to native speech. GO2 uses Kokoro FP32 only. A2 defaults to native speech with optional Kokoro FP32. |
+| Language models | Use onboard chat or an OpenAI-compatible API with custom prompts and preset answers. GO2 supports external text APIs only. Neither GO2 nor A2 has an onboard language model. |
+| Language | Switch the web interface between English and Simplified Chinese. |
+| Mock mode | Test the UI, HTTP, WebSocket and safety logic without initializing DDS. |
 
 ---
 
 <a id="quick-deployment"></a>
 
-## 3. Quick deployment
+## 🚀 3. Quick deployment
 
-### Choose where to install
+### 📍 Choose where to install
 
-**Recommended and default: install on the robot.** This offers the fullest implemented feature set for the selected product, including robot-local devices, perception and service integrations. Actual availability depends on model, attachments, services and validation; not every model supports every feature.
+| Install on | Best for | Instructions |
+| --- | --- | --- |
+| **Robot (recommended default)** | Access to onboard cameras, perception and voice services | [Direct GitHub access](#online-install) · [Deploy from a PC](#from-pc) |
+| **Ubuntu 22.04 x86_64 PC** | A wired connection without installing on the robot. Some features are limited. | [PC installation](#pc-install) · [Feature comparison](docs/pc-guide.en.md) |
 
-**Optional: install on an Ubuntu PC.** Connect directly over wired networking without installing this project on the robot. PC mode is not fully equivalent: camera, depth, local speech and some perception/SLAM features have limitations. See the [PC feature comparison and complete guide](docs/pc-guide.en.md).
+Run `from-pc` on your computer to install UniRoboGui on the robot. Use `install --target pc` to run UniRoboGui on the computer itself.
 
-| Installation | Runs on | Suitable for | Entry point |
-| --- | --- | --- | --- |
-| **Robot (recommended/default; fullest feature set)** | Robot | More complete device and service integration for the selected product | `bash scripts/deploy.sh install --product g1`, or `from-pc --product g1` from a PC |
-| **PC (optional; limited features)** | Ubuntu 22.04 x86_64 PC | Direct debugging without installing the project on the robot | `bash scripts/deploy.sh install --target pc` |
-
-Replace `g1` with the actual product: `g1`, `r1`, `go2` or `a2`. The default target is `robot`; explicit `--target robot` is also supported. **`from-pc` installs onto the robot using a PC; it is not PC installation.**
-
-For full PC steps, see [Ubuntu PC installation](#pc-install) below or the [PC guide](docs/pc-guide.en.md).
-
-### Robot installation (recommended/default)
+### 🤖 Robot installation (recommended/default)
 
 The commands, dependencies and services below apply to **robot installation**.
 
@@ -202,7 +138,7 @@ Use `bash scripts/deploy.sh --help` for help. `--lang en` changes script logs on
 
 Legacy `deploy_g1_*` / `install_g1*` Chinese and English scripts remain for one compatibility cycle only. They print a deprecation message and forward to `--product g1`.
 
-### 3.1 Before robot deployment
+### ✅ 3.1 Before robot deployment
 
 Before cloning, the machine running `git clone` needs Git. For Method B, the online PC also needs `curl`, OpenSSH client, `rsync`, `python3` and `python3 -m pip`. On that PC, check with `command -v git curl ssh rsync python3` and `python3 -m pip --version`. If missing, install Ubuntu packages `git curl openssh-client rsync python3 python3-pip` on the PC first. Do not run robot commands in the PC terminal: a robot terminal means an SSH session logged in with a regular robot account (examples default to `unitree`) (or a terminal on the robot itself).
 
@@ -241,7 +177,7 @@ External resources differ by method:
 
 <a id="pc-install"></a>
 
-### Run on an Ubuntu PC (optional)
+### 💻 Run on an Ubuntu PC (optional)
 
 For a first PC install, use a terminal without ROS/RMW/CycloneDDS. Run as a normal user; sudo is only needed for missing system dependencies:
 
@@ -257,7 +193,9 @@ bash scripts/deploy.sh start --target pc --lang en
 
 Open `http://127.0.0.1:8080`, select the product and wired interface, then connect manually. In another terminal, optionally run `bash scripts/deploy.sh shortcut --target pc --lang en` to create application-menu and desktop entries. Neither installation nor startup connects automatically. See the [PC guide](docs/pc-guide.en.md) for networking, upgrades, limitations and troubleshooting. Direct `pc.sh install|check|start` calls remain supported.
 
-### Custom project and dependency paths
+<a id="custom-project-and-dependency-paths"></a>
+
+### 📂 Custom project and dependency paths
 
 `/home/unitree/UniRoboGui` is a recommended default, not a requirement. Any regular account with access to the selected directories can deploy. System services require sudo; user services still require complete system packages and `Linger=yes`.
 
@@ -304,7 +242,9 @@ Use absolute paths and quote spaces. Root directories, control characters, colon
 
 The installer renders systemd units with the actual account, project root and library paths. Do not copy default `deploy/` templates directly. `KOKORO_VENV` and `KOKORO_MODEL_ROOT` remain supported and otherwise follow the project directory. Redeploy after moving an installation; existing build directories and virtual environments are not portable artifacts. The external SLAM service's `/home/unitree/testN.pcd` convention is independent of the project location.
 
-### 3.2 Method A: the robot can access GitHub
+<a id="online-install"></a>
+
+### 🌐 3.2 Method A: the robot can access GitHub
 
 Clone the project on the robot, then choose the command for the actual model:
 
@@ -341,7 +281,9 @@ The script validates the selected product's Ubuntu version, CPU architecture and
 
 If the first step shows that GitHub is unreachable, the script stops and tells you to use Method B.
 
-### 3.3 Method B: the robot cannot access GitHub, but another computer can
+<a id="from-pc"></a>
+
+### 📦 3.3 Method B: the robot cannot access GitHub, but another computer can
 
 Complete PC tools and clone first. For GO2, run the [clock procedure](docs/go2-guide.en.md#31-prerequisites-and-clock) on the PC immediately before `from-pc` (within five minutes); if it expires, correct the clock again before retrying.
 
@@ -392,7 +334,7 @@ Run Method B from an interactive terminal. The first SSH connection may ask you 
 
 If interactive sudo is unavailable on the robot but system packages are already complete and persistent user systemd is available with `Linger=yes`, the installer can switch to user-local deployment automatically.
 
-### 3.4 After deployment
+### ✅ 3.4 After deployment
 
 In the robot terminal, list available network addresses:
 
@@ -426,7 +368,7 @@ curl --noproxy '*' -fsS http://127.0.0.1:8765/health
 
 See [docs/deployment-dependencies.en.md](docs/deployment-dependencies.en.md) for the detailed dependency and offline-transfer procedure.
 
-### 3.5 Upgrade
+### 🔄 3.5 Upgrade
 
 Use the same deployment flow for upgrades:
 
@@ -455,11 +397,11 @@ When replacing an already running Web service, the installer requires a matching
 
 ---
 
-## 4. Access and operation
+## 🧭 4. Access and operation
 
 Robot IPs, units and robot-local devices in this section apply to robot deployment. PC users open `http://127.0.0.1:8080`; see the [PC guide](docs/pc-guide.en.md) for networking and shutdown.
 
-### 4.1 Web entry point
+### 🔗 4.1 Web entry point
 
 Open:
 
@@ -476,7 +418,7 @@ The left navigation contains:
 
 The top-right area provides Chinese / English switching plus connection, battery, FSM, and control-lock summaries.
 
-### 4.2 Network layout
+### 🌐 4.2 Network layout
 
 Production communication uses Unitree SDK2 DDS:
 
@@ -489,7 +431,9 @@ wlan0     -> Web access / Internet when configured
 
 Do not disconnect or repurpose the selected product's DDS interface to obtain Internet access. The Web, SLAM, and camera processes do not require sourcing ROS Foxy, ROS Noetic, ROS 2, or another RMW/CycloneDDS environment.
 
-### 4.3 Motion and debugging safety
+<a id="motion-safety"></a>
+
+### 🛡️ 4.3 Motion and debugging safety
 
 Robot control, navigation, upper-body actions, and joint debugging can create real physical motion.
 
@@ -505,7 +449,9 @@ The Web interface does not provide built-in user authentication and should not b
 
 ---
 
-## 5. Compatibility
+<a id="compatibility"></a>
+
+## 📋 5. Compatibility
 
 The following product defaults apply to **robot deployment**; PC requirements and feature differences are documented in the [PC guide](docs/pc-guide.en.md).
 
@@ -526,7 +472,7 @@ G1/R1/GO2 use Ubuntu 20.04 AArch64; A2 uses Ubuntu 22.04 x86_64. All four suppor
 
 Robot firmware, SDK2, LiDAR services, device nodes, and network addresses can differ by robot batch and field configuration. Verify against the actual robot.
 
-### 5.1 Project structure
+### 🗂️ 5.1 Project structure
 
 ```text
 UniRoboGui/
@@ -549,9 +495,11 @@ The recommended deployment entry point is `scripts/deploy.sh`. Legacy `deploy_g1
 
 ---
 
-## 6. Troubleshooting
+<a id="6-troubleshooting"></a>
 
-### 6.1 The robot cannot access GitHub
+## 💡 6. Troubleshooting
+
+### 🌐 6.1 The robot cannot access GitHub
 
 Do not keep retrying GitHub operations on the robot. On an Ubuntu/Linux computer that can reach GitHub:
 
@@ -564,7 +512,7 @@ bash scripts/deploy.sh from-pc --product a2 --lang en
 
 The script prepares dependencies and transfers them with SSH/rsync.
 
-### 6.2 Method B still reports APT / Ubuntu mirror failures
+### 📦 6.2 Method B still reports APT / Ubuntu mirror failures
 
 Method B transfers GitHub, GitHub Release, and PyPI resources, but it does not package the complete Ubuntu repository.
 
@@ -579,11 +527,11 @@ bash scripts/deploy.sh check --product r1 --lang en
 
 If it reports missing Ubuntu packages, temporarily give `wlan0` access to an Ubuntu 20.04 mirror or install `.deb` dependencies matching the target product OS and architecture. Do not disconnect or modify the selected product's DDS interface, and do not mix architectures or Ubuntu releases.
 
-### 6.3 G1: GitHub works but Kokoro / PyPI fails
+### 🎙️ 6.3 G1: GitHub works but Kokoro / PyPI fails
 
 GitHub connectivity does not guarantee PyPI connectivity. First-time Kokoro setup needs Python wheels. If robot-side PyPI access is unreliable, use Method B so the online computer prepares the AArch64 / Python 3.8 wheelhouse.
 
-### 6.4 `wlan0` is `wifi:unavailable` or sees no networks
+### 📶 6.4 `wlan0` is `wifi:unavailable` or sees no networks
 
 Check:
 
@@ -603,13 +551,13 @@ Then scan/connect again. Do not disable, reset, or disconnect the selected produ
 
 If Internet access on the robot is not desired, leave Wi-Fi alone and deploy through Method B over the robot's reachable SSH network.
 
-### 6.5 `undefined symbol: ddsi_sertype_v0`
+### 🔧 6.5 `undefined symbol: ddsi_sertype_v0`
 
 This usually indicates that a ROS/CycloneDDS environment was mixed with Unitree SDK2 libraries.
 
 Open a new SSH session and select **none** at the ROS environment prompt, then restart or redeploy the service.
 
-### 6.6 Port 8080 / Web UI is unavailable
+### 🔌 6.6 Port 8080 / Web UI is unavailable
 
 On the robot:
 
@@ -624,7 +572,7 @@ ss -ltnp 'sport = :8080'
 
 If the local health check succeeds, investigate the network path between the browser computer and robot.
 
-### 6.7 G1: D435i has no image
+### 📷 6.7 G1: D435i has no image
 
 Check:
 
@@ -646,31 +594,32 @@ If that fallback reports `first_person_status_failed`, rerun the official deploy
 
 Because video device numbers can change across USB enumeration, leave the manual device field blank unless you have a specific reason to pin it.
 
-### 6.8 Robot data is offline in the page
+### 📡 6.8 Robot data is offline in the page
 
 Check the selected product's DDS interface (G1 `eth0` / R1 `eth10` / GO2 verified wired interface, default `eth0`), the matching Web service, ROS/RMW/CycloneDDS environment contamination, and whether the Manifest-required data sources are actually publishing.
 
-### 6.9 Customer LLM does not work
+### 💬 6.9 Customer LLM does not work
 
 Verify the API Base URL, model identifier, and authentication against the customer's actual service. UniRoboGui supports an OpenAI-compatible Chat Completions interface; model names differ between providers.
 
-### 6.10 GO2: TTS, SDK or deployment failures
+### 🐕 6.10 GO2: TTS, SDK or deployment failures
 
 Follow the [GO2 guide](docs/go2-guide.en.md): verify clock correction, actual DDS interface, compatible `/usr/local` SDK and FP32 `model.onnx`. Inspect `go2-web-control.service` and `go2-local-tts.service` in the actual system/user scope. API success still needs on-site listening acceptance. Unsupported depth/ASR/native TTS/built-in LLM cannot be fixed by reinstalling.
 
 
 ---
 
-## 7. Documentation and official references
+## 📚 7. Documentation and official references
 
-### 7.1 Project documentation
+### 📖 7.1 Project documentation
 
-- [Chinese README](README.md)
+- [Ubuntu PC installation and feature comparison](docs/pc-guide.en.md)
 - [Dependency installation and offline deployment](docs/deployment-dependencies.en.md)
 - [GO2 setup, maintenance and troubleshooting](docs/go2-guide.en.md)
+- [A2 features and operation (Chinese)](docs/a2-guide.md)
 - [Third-party static asset notices](web/assets/THIRD_PARTY_NOTICES.md)
 
-### 7.2 Unitree references
+### 🔗 7.2 Unitree references
 
 - [G1: Get SDK](https://support.unitree.com/home/en/G1_developer/get_sdk)
 - [G1 SLAM navigation service interface](https://support.unitree.com/home/en/G1_developer/slam_navigation_services_interface)
@@ -680,9 +629,9 @@ Follow the [GO2 guide](docs/go2-guide.en.md): verify clock correction, actual DD
 
 ---
 
-## 8. Issues and contributions
+## 🤝 8. Issues and contributions
 
-For a G1/R1/GO2/A2, different firmware, or a different field network, review [Troubleshooting](#6-troubleshooting) and the deployment dependency document first.
+Before opening an issue, check [Troubleshooting](#6-troubleshooting) and the [deployment guide](docs/deployment-dependencies.en.md) for your model and network setup.
 
 If the issue is project-specific, open a GitHub Issue and include, where possible:
 
@@ -699,23 +648,23 @@ Contributions and secondary development are welcome. User-visible Web features m
 
 ---
 
-## 9. Acknowledgements and attribution
+## 🙏 9. Acknowledgements and attribution
 
 UniRoboGui builds on infrastructure from the robotics and open-source communities.
 
-### 9.1 Robot and device stack
+### 🤖 9.1 Robot and device stack
 
 - [Unitree SDK2](https://github.com/unitreerobotics/unitree_sdk2) — DDS communication, robot state, and service APIs.
 - [Unitree unitree_ros](https://github.com/unitreerobotics/unitree_ros) — source of the G1 URDF/STL assets distributed at pinned upstream revisions.
 - [librealsense](https://github.com/realsenseai/librealsense) — Intel RealSense D435i device support.
 
-### 9.2 3D and robot visualization
+### 🧊 9.2 3D and robot visualization
 
 - [Three.js](https://github.com/mrdoob/three.js) — browser-side G1 model, point-cloud, and map rendering.
 - [urdf-loaders](https://github.com/gkjohnson/urdf-loaders) — browser-side URDF parsing/model loading.
 - [RViz](https://github.com/ros2/rviz) and [Foxglove Studio](https://github.com/foxglove/studio) — design references for robot-state visualization, point clouds, map interaction, and diagnostic organization. UniRoboGui does not require RViz or Foxglove at runtime.
 
-### 9.3 Voice
+### 🎙️ 9.3 Voice
 
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) — ONNX runtime and model distribution used for local Kokoro TTS.
 
@@ -723,15 +672,15 @@ Thanks also to the maintainers of Boost, JsonCpp, OpenCV, libcurl, ZeroMQ, and o
 
 ---
 
-## 10. License
+## 📜 10. License
 
-### 10.1 UniRoboGui-owned code
+### 💻 10.1 UniRoboGui-owned code
 
 UniRoboGui-owned code is released under the [MIT License](LICENSE).
 
 The MIT License permits use, copying, modification, merging, publication, distribution, sublicensing, and sale, subject to preservation of the copyright and license notice. The software is provided "as is" without warranty. The repository [LICENSE](LICENSE) file is authoritative.
 
-### 10.2 Third-party static assets distributed in this repository
+### 🗃️ 10.2 Third-party static assets distributed in this repository
 
 Some frontend/model assets are redistributed under their upstream licenses:
 
@@ -743,13 +692,13 @@ Some frontend/model assets are redistributed under their upstream licenses:
 
 See [web/assets/THIRD_PARTY_NOTICES.md](web/assets/THIRD_PARTY_NOTICES.md) for pinned versions, upstream revisions, and local license files.
 
-### 10.3 External dependencies obtained during deployment
+### 📦 10.3 External dependencies obtained during deployment
 
 Unitree SDK2, librealsense2, sherpa-onnx, Kokoro model assets, and system libraries are obtained from their respective upstream sources during deployment. Their licenses, model terms, and redistribution requirements are controlled by those upstream projects.
 
 If you redistribute binaries, models, third-party assets, or a commercial distribution, review every applicable upstream LICENSE / NOTICE / model license. UniRoboGui's MIT License does not relicense third-party components.
 
-### 10.4 Trademarks and project relationship
+### 🏷️ 10.4 Trademarks and project relationship
 
 Unitree, Intel RealSense, Three.js, Foxglove, ROS / RViz, and other third-party names and trademarks belong to their respective owners.
 
