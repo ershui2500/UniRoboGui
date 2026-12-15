@@ -76,3 +76,34 @@ for (const button of buttons.filter((button) => button.command.endsWith('_on')))
   assert.equal(buttons[buttons.indexOf(button) + 1].command, button.command.replace(/_on$/, '_off'));
 }
 console.log('Walking mode grouping: ordering, coverage, paired exits, warnings, language and profile reset passed.');
+
+// R1 posture switches share the same source gates in the PC UI and backend.
+const r1 = registry.slice(registry.indexOf('const RobotProfile& R1Profile()'),
+  registry.indexOf('const RobotProfile& Go2Profile()'));
+const r1Parameter = (key) => {
+  const block = r1.match(new RegExp('\\{"' + key + '",([\\s\\S]*?)\\}'))?.[1];
+  assert(block, `R1 must declare ${key}`);
+  return [...block.matchAll(/"([^"\\]*(?:\\.[^"\\]*)*)"/g)].map((match) => match[1]).join('');
+};
+const r1Parameters = {
+  mode_sources: r1Parameter('mode_sources'),
+  fsm_mode_unknown: r1Parameter('fsm_mode_unknown'),
+};
+context.capabilityParameters = () => r1Parameters;
+vm.runInContext(app.slice(app.indexOf('function modeTransitionAllowed('),
+  app.indexOf('function declaredTelemetrySources(')), context);
+for (const fsm_mode of [0, 4294967295]) {
+  const allowed = (command, fsm_id) => context.modeTransitionAllowed(command, {fsm_id, fsm_mode});
+  assert(allowed('lie_to_stand', 4));
+  assert(!allowed('lie_to_stand', 702));
+  assert(!allowed('lie_to_stand', 1));
+  assert(!allowed('lie_to_stand', 811));
+  assert(allowed('stand_up', 702));
+  assert(allowed('stand_to_lie', 4));
+  assert(allowed('stand_to_lie', 811));
+  assert(!allowed('stand_to_lie', 1));
+}
+assert(!context.modeTransitionAllowed('lie_to_stand', {fsm_id: 4, fsm_mode: 1}));
+assert.match(r1Parameter('mode_targets'), /lie_to_stand:701,stand_to_lie:702/);
+assert.match(r1Parameter('web_mode_labels'), /lie_to_stand:躺起\|Lie to stand\|FSM 4 → 701/);
+console.log('R1 posture source gates, target FSM IDs and bilingual labels passed.');

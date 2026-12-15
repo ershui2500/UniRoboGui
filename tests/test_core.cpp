@@ -335,7 +335,13 @@ void TestR1RobotProfile() {
               locomotion->parameters.at("mode_targets") ==
                   "zero_torque:0,damp:1,stand_up:4,lie_to_stand:701,stand_to_lie:702,start:811" &&
               locomotion->parameters.at("mode_sources") ==
-                  "zero_torque:1;stand_up:1|811;start:4;lie_to_stand:4|702;stand_to_lie:811" &&
+                  "zero_torque:1;stand_up:1|702|811;start:4;lie_to_stand:4;stand_to_lie:4|811" &&
+              locomotion->parameters.at("state_labels").find(
+                  "701:躺下到站立|Lie down to stand") != std::string::npos &&
+              locomotion->parameters.at("state_labels").find(
+                  "702:站立到躺下|Stand to lie") != std::string::npos &&
+              locomotion->parameters.at("web_mode_labels").find(
+                  "FSM 4 → 701") != std::string::npos &&
               locomotion->parameters.at("fsm_mode_unknown") == "4294967295" &&
               locomotion->parameters.at("forward_hard_limit_mps") == "1.0" &&
               locomotion->parameters.at("lateral_hard_limit_mps") == "0.6" &&
@@ -2321,6 +2327,11 @@ void TestR1MockLocomotionAndAudio() {
   expect_mode("r1-mode-stand-0004", "stand_up", 4);
   expect_mode("r1-mode-start-0005", "start", 811);
   expect_mode("r1-mode-lie-down-0006", "stand_to_lie", 702);
+  Require(control.Submit("r1-lie-up-without-locked-stand", "mode",
+                         "lie_to_stand", 0, true).error ==
+              "mode_transition_not_allowed",
+          "R1 lie-to-stand must require locked stand even after lying down");
+  expect_mode("r1-mode-lock-before-lie-up", "stand_up", 4);
   expect_mode("r1-mode-lie-up-0007", "lie_to_stand", 701);
   expect_mode("r1-mode-damp-0008", "damp", 1);
   expect_mode("r1-mode-stand-0009", "stand_up", 4);
@@ -3788,7 +3799,12 @@ void TestSafetyManager() {
   check_r1_transition(811, "stand_up", true, "r1-walk-stand-0007");
   check_r1_transition(4, "lie_to_stand", true, "r1-stand-lie-up-0008");
   check_r1_transition(811, "stand_to_lie", true, "r1-stand-lie-0009");
-  check_r1_transition(702, "lie_to_stand", true, "r1-lie-stand-0010");
+  check_r1_transition(702, "lie_to_stand", false, "r1-lie-stand-0010");
+  check_r1_transition(4, "stand_to_lie", true, "r1-locked-stand-lie-0012");
+  check_r1_transition(702, "stand_up", true, "r1-lie-locked-stand-0013");
+  check_r1_transition(811, "lie_to_stand", false, "r1-walk-lie-up-0014");
+  check_r1_transition(1, "lie_to_stand", false, "r1-damp-lie-up-0015");
+  check_r1_transition(1, "stand_to_lie", false, "r1-damp-lie-down-0016");
   check_r1_transition(811, "zero_torque", false, "r1-walk-zero-0011");
 
   g1_web::ResourceManager resources;

@@ -317,8 +317,9 @@ def assert_r1_schema(port):
         "zero_torque:0,damp:1,stand_up:4,lie_to_stand:701,stand_to_lie:702,start:811"
     )
     assert capabilities["locomotion"]["parameters"]["mode_sources"] == (
-        "zero_torque:1;stand_up:1|811;start:4;lie_to_stand:4|702;stand_to_lie:811"
+        "zero_torque:1;stand_up:1|702|811;start:4;lie_to_stand:4;stand_to_lie:4|811"
     )
+    assert "FSM 4 → 701" in capabilities["locomotion"]["parameters"]["web_mode_labels"]
     assert capabilities["locomotion"]["parameters"]["fsm_mode_unknown"] == "4294967295"
     for key in ("camera_rgb", "camera_depth"):
         assert capabilities[key]["available"] is True

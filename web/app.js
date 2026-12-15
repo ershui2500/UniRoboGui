@@ -523,7 +523,7 @@ function applyLocomotionPolicy(descriptor) {
     if (Number.isInteger(target)) {
       button.dataset.fsmId = String(target);
       const detail = button.querySelector("span");
-      if (detail) detail.textContent = `FSM ${target}`;
+      if (detail) detail.textContent = label?.detail || `FSM ${target}`;
     }
   });
   let generatedCount = 0;

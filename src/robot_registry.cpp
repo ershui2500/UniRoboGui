@@ -277,12 +277,22 @@ const RobotProfile& R1Profile() {
           {"disconnect_odometry_exempt_fsm", "0,1,2,3,706"},
           {"speed_presets", "0:0.40:0.40:0.90,1:0.50:0.50:1.00,3:1.00:0.60:1.20"},
           {"allowed_fsm", "811"},
+          {"state_labels",
+           "0:零力矩|Zero torque;1:阻尼|Damping;4:锁定站立|Locked stand;"
+           "701:躺下到站立|Lie down to stand;"
+           "702:站立到躺下|Stand to lie;811:走跑运控|Walk/run locomotion"},
           {"state_refresh_policy", "client_poll"},
           {"real_control_policy", "operator_validation"},
           {"mode_commands", "damp,start,stand_up,lie_to_stand,stand_to_lie,zero_torque,stop_move"},
           {"web_mode_commands", "zero_torque,damp,stand_up,lie_to_stand,stand_to_lie,start"},
           {"mode_targets", "zero_torque:0,damp:1,stand_up:4,lie_to_stand:701,stand_to_lie:702,start:811"},
-          {"mode_sources", "zero_torque:1;stand_up:1|811;start:4;lie_to_stand:4|702;stand_to_lie:811"},
+          {"mode_sources", "zero_torque:1;stand_up:1|702|811;start:4;lie_to_stand:4;stand_to_lie:4|811"},
+          {"web_mode_labels",
+           "zero_torque:零力矩|Zero torque|FSM 0;damp:阻尼|Damping|FSM 1;"
+           "stand_up:锁定站立|Locked stand|FSM 4;"
+           "lie_to_stand:躺起|Lie to stand|FSM 4 → 701;"
+           "stand_to_lie:躺下|Lie down|FSM 702;"
+           "start:常规运控|Main locomotion|FSM 811"},
           {"fsm_mode_unknown", "4294967295"},
           {"forward_hard_limit_mps", "1.0"},
           {"lateral_hard_limit_mps", "0.6"},
