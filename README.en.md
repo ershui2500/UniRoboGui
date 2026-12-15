@@ -8,7 +8,7 @@ Monitor live telemetry, 3D poses and camera feeds in your browser. Use the same 
 
 [🚀 Quick deployment](#quick-deployment) · [💻 PC guide](docs/pc-guide.en.md) · [📋 Compare models](#compatibility) · [💡 Troubleshooting](#6-troubleshooting)
 
-[![Four robots, one dashboard. Watch the 60-second UniRoboGui demo on YouTube](docs/screenshots/video-cover.jpg)](https://youtu.be/g97Jvo5LSZA)
+[![Four robots, one dashboard. Watch the 60-second UniRoboGui demo on YouTube](docs/screenshots/video-cover.en.jpg)](https://youtu.be/g97Jvo5LSZA)
 
 **[▶ Watch the 60-second demo on YouTube](https://youtu.be/g97Jvo5LSZA)**
 
@@ -18,23 +18,23 @@ We recommend [installing on the robot](#quick-deployment) for access to onboard 
 
 ## 🖥️ 1. Interface preview
 
-These screenshots show a **Unitree G1**. See the [model comparison](#compatibility) for differences in hardware, accessories and services.
+These screenshots show the English interface in **G1 Mock mode**. The camera feeds and telemetry are simulated. See the [model comparison](#compatibility) for differences in hardware, accessories and services.
 
 ### 🎛️ 1.1 Integrated workstation
 
-![UniRoboGui workstation](docs/screenshots/web-workstation.jpg)
+![UniRoboGui workstation](docs/screenshots/web-workstation.en.jpg)
 
 View D435i color and depth feeds alongside the 29-DoF robot pose and Mid-360 point cloud. Track the robot as it builds a map, then reload the map, set an initial pose and plan a route with one or more waypoints.
 
 ### 📊 1.2 Robot status
 
-![Live robot status](docs/screenshots/robot-status.jpg)
+![Live robot status](docs/screenshots/robot-status.en.jpg)
 
 Check DDS update times, motion mode, battery status, odometry and IMU readings without taking control. Search for a joint by name to compare its angle, speed, torque and temperature with the 3D pose.
 
 ### 🦾 1.3 Robot debug console
 
-![Joint debugging and motion recording](docs/screenshots/joint-debug.jpg)
+![Joint debugging and motion recording](docs/screenshots/joint-debug.en.jpg)
 
 Load the current pose as a starting point and adjust upper-body or full-body targets in radians or degrees. On G1, you can record hand-guided motions at 20 Hz, replay them and assign them to reserved controller shortcuts.
 
@@ -42,7 +42,7 @@ Load the current pose as a starting point and adjust upper-body or full-body tar
 
 ### 🔍 1.4 Diagnostics and raw data
 
-![Robot diagnostics and raw data](docs/screenshots/diagnostics.png)
+![Robot diagnostics and raw data](docs/screenshots/diagnostics.en.jpg)
 
 If data stops updating, check DDS initialization, LowState latency and service errors. For hardware issues, review motor temperatures, battery cell voltage differences, mainboard temperature and fan status. Fields with undocumented meanings retain their raw values for comparison with logs.
 
