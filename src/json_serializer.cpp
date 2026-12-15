@@ -541,6 +541,11 @@ std::string SerializeRobotManifest(const RobotProfile& profile,
     model["model_name"] = Json::Value(Json::nullValue);
     model["urdf_file"] = Json::Value(Json::nullValue);
   }
+  if (!profile.model_variants.empty()) {
+    const auto& preview = profile.model_variants.front();
+    model["default_preview"]["model_name"] = preview.name;
+    model["default_preview"]["urdf_file"] = preview.urdf_file;
+  }
   root["model"] = model;
 
   Json::Value joints(Json::arrayValue);

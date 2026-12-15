@@ -171,10 +171,11 @@ if(BUILD_TESTING)
     find_program(NODE_EXECUTABLE node)
     if(NODE_EXECUTABLE)
         add_test(NAME unirobo_pc_console_tests COMMAND ${NODE_EXECUTABLE} tests/test_pc_console.js)
+        add_test(NAME unirobo_offline_preview_tests COMMAND ${NODE_EXECUTABLE} tests/test_offline_preview.js)
         add_test(NAME unirobo_a2_console_tests COMMAND ${NODE_EXECUTABLE} tests/test_a2_console.js)
         add_test(NAME unirobo_walking_modes_tests COMMAND ${NODE_EXECUTABLE} tests/test_walking_modes.js)
         add_test(NAME unirobo_camera_inputs_tests COMMAND ${NODE_EXECUTABLE} tests/test_camera_inputs.js)
-        set_tests_properties(unirobo_pc_console_tests unirobo_a2_console_tests unirobo_walking_modes_tests unirobo_camera_inputs_tests
+        set_tests_properties(unirobo_pc_console_tests unirobo_offline_preview_tests unirobo_a2_console_tests unirobo_walking_modes_tests unirobo_camera_inputs_tests
             PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
     endif()
     add_test(NAME g1_web_customer_config_http_tests

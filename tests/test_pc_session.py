@@ -4,6 +4,7 @@ import concurrent.futures
 import http.client
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import socket
@@ -97,6 +98,19 @@ def main(binary):
         products = request("/api/robot/products")[1]["products"]
         assert {p["product_id"] for p in products if p["pc_connect_supported"]} == {"g1", "r1", "go2", "a2"}
         assert all(p["pc_direct_validation"] == "pending" for p in products)
+
+        for product, count in (("g1", 29), ("r1", 26), ("go2", 12), ("a2", 12)):
+            assert request("/api/robot/switch", {"product_id": product})[0] == 200
+            manifest = request("/api/robot/manifest")[1]
+            assert manifest["identity"]["product_id"] == product
+            assert len(manifest["joints"]) == count
+            preview = manifest["model"]["default_preview"]
+            assert preview["model_name"] and preview["urdf_file"]
+            assert request(manifest["model"]["asset_root"] + "/" + preview["urdf_file"])[0] == 200
+            snapshot = request("/api/snapshot")[1]
+            assert not snapshot["dds_initialized"] and not snapshot["sources"]["low_state"]["received"]
+            assert request("/api/control/joint-debug/apply", {"confirmed": True})[0] == 403
+        assert request("/api/robot/switch", {"product_id": "g1"})[0] == 200
 
         # Every existing write route must be rejected by manager AND direct worker.
         source = (project / "src/http_server.cpp").read_text()
@@ -543,16 +557,28 @@ def main(binary):
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
             crash_port = reservation.getsockname()[1]
+        manager_env = os.environ.copy()
+        for key in ("ROS_DISTRO", "RMW_IMPLEMENTATION", "CYCLONEDDS_URI",
+                    "AMENT_PREFIX_PATH", "COLCON_PREFIX_PATH"):
+            manager_env.pop(key, None)
+        for key in ("LD_LIBRARY_PATH", "PYTHONPATH"):
+            manager_env[key] = os.pathsep.join(
+                value for value in manager_env.get(key, "").split(os.pathsep)
+                if "/ros/" not in value
+            )
         manager = subprocess.Popen(
             [sys.executable, str(project / "scripts/pc_session.py"),
              "--binary", str(Path(binary).resolve()), "--mock", "--port", str(crash_port)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            env=manager_env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         child = None
         try:
             for _ in range(80):
                 try:
-                    children = Path(f"/proc/{manager.pid}/task/{manager.pid}/children").read_text().split()
+                    children = subprocess.check_output(
+                        ["ps", "--no-headers", "-o", "pid", "--ppid", str(manager.pid)],
+                        text=True,
+                    ).split()
                     if children:
                         child = int(children[0])
                         probe = http.client.HTTPConnection("127.0.0.1", crash_port, timeout=1)
@@ -563,7 +589,7 @@ def main(binary):
                         probe.close()
                         if ready:
                             break
-                except (OSError, http.client.HTTPException):
+                except (OSError, subprocess.CalledProcessError, http.client.HTTPException):
                     pass
                 time.sleep(0.05)
             else:

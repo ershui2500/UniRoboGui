@@ -522,7 +522,8 @@ class Handler(BaseHTTPRequestHandler):
                     or (relative not in ROOT_ASSETS and not relative.startswith("assets/"))):
                 raise ValueError("invalid_asset")
             path = (self.session.web_root / relative).resolve(strict=True)
-            if not path.is_relative_to(self.session.web_root) or not path.is_file():
+            path.relative_to(self.session.web_root)
+            if not path.is_file():
                 raise ValueError("invalid_asset")
             kind = {".js": "application/javascript", ".urdf": "application/xml",
                     ".stl": "model/stl"}.get(path.suffix)

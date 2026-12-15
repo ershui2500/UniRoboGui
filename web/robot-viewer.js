@@ -144,6 +144,7 @@ function renderScene() {
 }
 
 function disposeRobot() {
+  ++loadGeneration;
   if (!robot) return;
   scene.remove(modelMount);
   robot.traverse((object) => {
@@ -203,19 +204,30 @@ function validateJoints(candidate) {
   }
 }
 
+function isOfflinePreview() {
+  return window.uniroboPcMode === true && !latestData?.sources?.low_state?.received;
+}
+
+function viewerJoints() {
+  return isOfflinePreview()
+    ? (window.robotManifest?.joints || []).map((joint, index) => ({ ...joint, index }))
+    : latestData?.joints || [];
+}
+
 function resolveModel(robotInfo) {
   const manifestModel = window.robotManifest?.model;
   if (!manifestModel) return null;
 
   const machineId = Number(robotInfo?.mode_machine_raw);
-  if (!Number.isFinite(machineId)) return null;
+  const preview = isOfflinePreview() ? manifestModel.default_preview : null;
+  if (!preview && !Number.isFinite(machineId)) return null;
 
   const manifestMachineId = Number(window.robotManifest?.diagnostics?.mode_machine_raw);
   const manifestMatchesTelemetry = Number.isFinite(manifestMachineId) && manifestMachineId === machineId;
-  if (manifestMatchesTelemetry && manifestModel.supported === false) return null;
-  if (!manifestMatchesTelemetry && robotInfo?.model_supported === false) return null;
+  if (!preview && manifestMatchesTelemetry && manifestModel.supported === false) return null;
+  if (!preview && !manifestMatchesTelemetry && robotInfo?.model_supported === false) return null;
 
-  const file = manifestMatchesTelemetry ? manifestModel.urdf_file : robotInfo?.urdf_file;
+  const file = preview ? preview.urdf_file : manifestMatchesTelemetry ? manifestModel.urdf_file : robotInfo?.urdf_file;
   const assetRoot = manifestModel.asset_root;
   const packageName = manifestModel.package;
   if (
@@ -229,7 +241,7 @@ function resolveModel(robotInfo) {
     ));
   }
 
-  const name = manifestMatchesTelemetry ? manifestModel.model_name : robotInfo?.model_name;
+  const name = preview ? preview.model_name : manifestMatchesTelemetry ? manifestModel.model_name : robotInfo?.model_name;
   return { machineId, file, assetRoot, packageName, name: name || `${manifestRobotName()} mode ${machineId}` };
 }
 
@@ -342,10 +354,10 @@ function loadModel(robotInfo) {
     modelFile.textContent = `URDF -- · mode_machine ${machineId}`;
     return;
   }
-  if (currentModel === file && robot) return;
+  if (currentModel === file) return;
   currentModel = file;
-  const generation = ++loadGeneration;
   disposeRobot();
+  const generation = loadGeneration;
   setModelStatus("正在加载", "pending");
   const displayName = manifestRobotName();
   setLoading(
@@ -361,6 +373,7 @@ function loadModel(robotInfo) {
   let pendingMeshes = 0;
   manager.onError = (url) => {
     if (generation !== loadGeneration) return;
+    currentModel = null;
     setModelStatus("资源加载失败", "error");
     setLoading("模型资源加载失败", url.split("/").pop() || url);
   };
@@ -376,10 +389,10 @@ function loadModel(robotInfo) {
       prepareMaterials(robot);
       scene.add(modelMount);
       applyJointValues();
-      fitView();
       window.dispatchEvent(new CustomEvent("g1:robot-model-ready", {
         detail: getRobotJointMetadata(),
       }));
+      fitView();
     } catch (error) {
       disposeRobot();
       setModelStatus("模型挂载失败", "error");
@@ -401,6 +414,7 @@ function loadModel(robotInfo) {
     undefined,
     (error) => {
       if (generation !== loadGeneration) return;
+      currentModel = null;
       setModelStatus("模型加载失败", "error");
       setLoading("无法读取 URDF", error?.message || file);
     },
@@ -422,9 +436,10 @@ function applyHipOrientation() {
 }
 
 function applyJointValues() {
-  if (!robot || !latestData?.joints) return false;
+  if (!robot) return false;
+  const preview = isOfflinePreview();
   const lowStateStatus = latestData?.sources?.low_state?.status;
-  if (debugJointValues === null &&
+  if (!preview && debugJointValues === null &&
       lowStateStatus !== "online" && lowStateStatus !== "delayed") {
     setModelStatus(viewerText("关节数据离线", "Joint data offline"), "error");
     setLoading(
@@ -437,21 +452,24 @@ function applyJointValues() {
     renderScene();
     return false;
   }
-  if (debugJointValues === null) {
-    applyRobotJointValues(robot, latestData.joints);
+  if (!preview && debugJointValues === null) {
+    applyRobotJointValues(robot, latestData?.joints);
   } else {
-    latestData.joints.forEach((joint) => {
+    viewerJoints().forEach((joint) => {
       const urdfName = manifestUrdfJointName(joint.name);
       const urdfJoint = urdfName ? robot.joints[urdfName] : null;
-      const value = debugJointValues.get(joint.name);
+      const value = debugJointValues?.get(joint.name) ?? 0;
       if (urdfJoint && Number.isFinite(value)) urdfJoint.setJointValue(value);
     });
   }
-  if (debugJointValues === null) applyHipOrientation();
+  if (!preview && debugJointValues === null) applyHipOrientation();
   else modelMount?.quaternion.identity();
   loading.hidden = true;
   const machineId = Number(latestData?.robot?.mode_machine_raw);
-  if (Number.isFinite(machineId)) setModelStatus(`M${machineId} 已识别`, "ready");
+  if (preview) {
+    setModelStatus(viewerText("离线预览 · 默认模型", "Offline preview · default model"), "ready");
+    overlay.hidden = true;
+  } else if (Number.isFinite(machineId)) setModelStatus(`M${machineId} 已识别`, "ready");
   renderScene();
   return true;
 }
@@ -537,18 +555,13 @@ tableBody.addEventListener("click", (event) => {
 });
 
 window.addEventListener("g1:telemetry", (event) => {
+  if (window.robotManifest?.pc_session_id &&
+      event.detail?.pc_session_id !== window.robotManifest.pc_session_id) return;
+  const wasPreview = isOfflinePreview();
   latestData = event.detail;
-  if (window.uniroboPcMode && !latestData?.sources?.low_state?.received) {
-    currentModel = null;
-    disposeRobot();
-    setModelStatus(viewerText("等待遥测", "Waiting for telemetry"), "pending");
-    setLoading(viewerText("等待机器人遥测", "Waiting for robot telemetry"),
-      viewerText("连接后从实际数据选择模型", "The model is selected from received telemetry"));
-    return;
-  }
   const machineId = Number(latestData?.robot?.mode_machine_raw);
-  if (window.robotManifest && Number.isFinite(machineId)) loadModel(latestData.robot);
-  applyJointValues();
+  if (window.robotManifest && (isOfflinePreview() || Number.isFinite(machineId))) loadModel(latestData?.robot);
+  if (!wasPreview || !isOfflinePreview()) applyJointValues();
   if (!selectedJointName && latestData?.joints?.length) selectJoint(latestData.joints[0].name);
 });
 window.addEventListener("unirobo:manifest", (event) => {
@@ -562,13 +575,21 @@ window.addEventListener("unirobo:manifest", (event) => {
     );
     return;
   }
+  if (event.detail.pc_session_id && latestData?.pc_session_id !== event.detail.pc_session_id) {
+    latestData = null;
+    debugJointValues = null;
+    selectedJointName = null;
+    currentModel = null;
+    disposeRobot();
+  }
   const machineId = Number(latestData?.robot?.mode_machine_raw);
-  if (Number.isFinite(machineId)) loadModel(latestData.robot);
+  if (isOfflinePreview() || Number.isFinite(machineId)) loadModel(latestData?.robot);
   applyJointValues();
 });
 window.addEventListener("g1:connection", (event) => {
-  overlay.hidden = event.detail?.online !== false;
+  overlay.hidden = isOfflinePreview() || event.detail?.online !== false;
 });
+window.addEventListener("ui-language-change", applyJointValues);
 window.addEventListener("g1:workspace-change", (event) => {
   if (event.detail?.workspace === "robot") requestAnimationFrame(renderScene);
 });
@@ -586,13 +607,8 @@ function setDebugJointValues(values) {
 }
 
 function getRobotJointMetadata() {
-  if (!robot || !latestData?.joints) return [];
-  const quadrupedModes = window.robotManifest?.identity?.morphology === "quadruped"
-    ? (window.robotManifest?.capabilities?.find(
-      (capability) => capability?.key === "joint_debug",
-    )?.parameters?.control_modes || "").split(",").filter(Boolean)
-    : [];
-  return latestData.joints.map((joint) => {
+  if (!robot) return [];
+  return viewerJoints().map((joint) => {
     const descriptor = manifestJointDescriptor(joint.name);
     const urdfName = manifestUrdfJointName(joint.name);
     const urdfJoint = urdfName ? robot.joints[urdfName] : null;
@@ -601,7 +617,7 @@ function getRobotJointMetadata() {
       name: joint.name,
       nameZh: joint.name_zh,
       displayGroup: descriptor?.display_group,
-      controlModes: quadrupedModes,
+      controlModes: ["full_body"],
       movable: urdfJoint?.jointType === "revolute",
       lower: Number(urdfJoint?.limit?.lower),
       upper: Number(urdfJoint?.limit?.upper),
@@ -609,13 +625,14 @@ function getRobotJointMetadata() {
   });
 }
 
-if (initializeScene() && latestData && window.robotManifest) {
+if (initializeScene() && window.robotManifest) {
   const machineId = Number(latestData?.robot?.mode_machine_raw);
-  if (Number.isFinite(machineId)) loadModel(latestData.robot);
+  if (isOfflinePreview() || Number.isFinite(machineId)) loadModel(latestData?.robot);
 }
-if (window.g1ConnectionOnline === false) overlay.hidden = false;
+if (window.g1ConnectionOnline === false && !isOfflinePreview()) overlay.hidden = false;
 
 export {
+  isOfflinePreview,
   resolveModel,
   loadRobotUrdfInstance,
   applyRobotJointValues,

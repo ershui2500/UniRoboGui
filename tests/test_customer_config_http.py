@@ -163,6 +163,7 @@ def assert_public_schema(port):
         "dof": 29,
         "model_name": "G1 29DOF",
         "urdf_file": "g1_29dof.urdf",
+        "default_preview": {"model_name": "G1 29DOF", "urdf_file": "g1_29dof.urdf"},
     }
     assert len(manifest["joints"]) == 29
     assert manifest["joints"][0] == {

@@ -189,6 +189,7 @@ for (const language of ['zh-CN', 'en']) {
       motion_service_active: true, lowstate_fresh: true,
       position_kp: 60, position_kd: 5, control_topics: {full_body: 'rt/lowcmd'}},
     allowed: () => false, selectedMode: () => 'full_body', modeSwitchPending: false,
+    isOfflinePreview: () => false,
     uiText: (zh, en) => language === 'en' ? en : zh,
     errorText: code => code, pendingAction: null,
   });

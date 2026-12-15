@@ -1,4 +1,4 @@
-import { getRobotJointMetadata, setDebugJointValues } from "/robot-viewer.js";
+import { getRobotJointMetadata, setDebugJointValues, isOfflinePreview } from "/robot-viewer.js";
 
 const $ = (id) => document.getElementById(id);
 const RAD_TO_DEG = 180 / Math.PI;
@@ -233,6 +233,7 @@ function resetPose(useCurrent) {
 }
 
 function allowed() {
+  if (isOfflinePreview()) return false;
   if (!status || !Array.isArray(status.joints) ||
       metadata.length !== status.joints.length) return false;
   return status[`${selectedMode()}_allowed`] === true;
@@ -269,7 +270,13 @@ function updatePermission() {
     : uiText("否", "No");
   const warning = $("jointDebugWarning");
   const topic = status?.control_topics?.[selectedMode()];
-  if (status?.initialized !== true) {
+  if (isOfflinePreview()) {
+    warning.textContent = uiText(
+      "离线预览：滑块仅调整默认模型，不会向机器人下发指令。",
+      "Offline preview: sliders adjust only the default model; no robot commands are sent.",
+    );
+    warning.className = "joint-debug-warning";
+  } else if (status?.initialized !== true) {
     const capability = window.robotManifest?.capabilities?.find((item) => item.key === "joint_debug");
     warning.textContent = uiText(
       capability?.parameters?.reason_zh || "关节控制当前不可用；可使用滑块预览目标姿态。",
@@ -421,6 +428,7 @@ function renderTeach(next) {
 
 function renderStatus(next) {
   status = next;
+  const previousMode = selectedMode();
   let schemaChanged = false;
   const signature = (items) => items.map((joint) =>
     `${joint.index}:${joint.name}:${joint.displayGroup || ""}:${(joint.controlModes || []).join(",")}:${joint.movable === true}:${joint.lower}:${joint.upper}`
@@ -505,7 +513,7 @@ function renderStatus(next) {
     $("jointDebugFsmState").textContent = uiText("请查看综合工作台", "See the workstation");
   }
   if (next.last_error) showActionFeedback(errorText(next.last_error) || next.last_error, true);
-  if (schemaChanged) groupControls();
+  if (schemaChanged || previousMode !== selectedMode()) groupControls();
   else updatePermission();
   updateCurrentPose();
   renderTeach(next);
@@ -593,11 +601,19 @@ async function bindTeachRemote() {
 
 async function refreshStatus() {
   if (currentWorkspace !== "joint-debug") return;
+  if (isOfflinePreview()) {
+    renderStatus({ initialized: false, lowstate_fresh: false, dds_state: "idle" });
+    return;
+  }
+  const sessionId = window.robotManifest?.pc_session_id;
   try {
     const response = await fetch("/api/control/joint-debug/status", { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    renderStatus(await response.json());
+    const next = await response.json();
+    if (sessionId !== window.robotManifest?.pc_session_id) return;
+    renderStatus(next);
   } catch (error) {
+    if (sessionId !== window.robotManifest?.pc_session_id) return;
     status = null;
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     heartbeatTimer = null;
@@ -612,7 +628,7 @@ async function refreshStatus() {
 }
 
 async function sendHeartbeat() {
-  if (currentWorkspace !== "joint-debug" || document.hidden || window.g1ConnectionOnline === false) return;
+  if (isOfflinePreview() || currentWorkspace !== "joint-debug" || document.hidden || window.g1ConnectionOnline === false) return;
   try { await fetch("/api/control/joint-debug/heartbeat", { method: "POST", headers: window.uniroboSessionHeaders?.() }); } catch (_) { /* lease expires */ }
 }
 
@@ -745,11 +761,20 @@ async function executePending(event) {
 
 window.addEventListener("g1:robot-model-ready", (event) => {
   if (status?.joints?.length) return;
-  if (status) {
-    renderStatus(status);
-  } else {
-    metadata = event.detail;
-    if (currentWorkspace === "joint-debug") groupControls();
+  metadata = event.detail;
+  if (currentWorkspace === "joint-debug") {
+    resetPose(false);
+    if (status) renderStatus(status);
+  }
+});
+window.addEventListener("unirobo:manifest", () => {
+  status = null;
+  metadata = [];
+  draft = new Map();
+  setDebugJointValues(null);
+  if (currentWorkspace === "joint-debug") {
+    groupControls();
+    refreshStatus();
   }
 });
 window.addEventListener("ui-language-change", () => {

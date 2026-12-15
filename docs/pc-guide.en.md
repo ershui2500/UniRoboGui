@@ -39,6 +39,8 @@ bash scripts/deploy.sh start --target pc --lang en
 
 Open `http://127.0.0.1:8080`. The server binds only to loopback and starts disconnected. Use Ctrl+C and wait for the manager and worker to exit. Active control or missing fresh stop evidence can refuse shutdown; finish tasks or follow read-only recovery below. Process exit does not prove the robot has stopped. No robot service, camera helper, TTS model, automatic connection or network configuration is installed.
 
+While disconnected, select G1, R1, GO2 or A2 and open Robot Debug to view its default URDF and adjust joint sliders for an immediate pose preview. Degree/radian units and resetting to the default zero pose are supported. Offline preview changes only the local model and sends no robot commands. Connected operation retains telemetry-based model selection and the existing control interlocks.
+
 Missing Ubuntu build packages are installed through sudo. The installer pins SDK2 revision `7740f8b67e386ab09c3b333187fd5f8582a75ddc` under `~/.local/share/unirobogui/sdk2/<revision>/`, preserving existing SDK installations. Reinstallation reuses that SDK and repeats the Release build, full CTest and ldd checks. A prepared clean official source checkout at that revision can be supplied with `--sdk2-source /absolute/path`. Use `--sdk-prefix` for a separate SDK destination; incomplete or unverified existing prefixes are rejected. `--build-dir` selects a build directory and must also be supplied to subsequent start/check commands. Reinstall after moving installed directories.
 
 Use a terminal without ROS/RMW/CycloneDDS environment contamination. Runtime DDS libraries come from the selected SDK. Normal execution does not require sudo.
