@@ -1928,7 +1928,7 @@ void TestSerialization() {
   Require(root["schema_version"].asInt() == 1, "schema version");
   Require(root["application"].asString() == "UniRoboGui",
           "application name");
-  Require(root["application_version"].asString() == "1.0.0",
+  Require(root["application_version"].asString() == "1.1.0",
           "application version");
   Require(root["dds_initialized"].asBool(), "mock DDS status");
   Require(root["sources"]["low_state"]["status"].asString() == "online",
